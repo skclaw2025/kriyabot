@@ -41,7 +41,7 @@ export default function WelcomePage() {
     <div className="kb-welcome-card">
       <header className="kb-welcome-head">
         <img src="/kriyabot-logo.png" alt="Kriyabot" />
-        <ol className="kb-steps" aria-label={`Step ${step + 1} of 3`}>{[0, 1, 2].map(i => <li key={i} className={i <= step ? "is-done" : ""} />)}</ol>
+        <ol className="kb-progress-dots" aria-label={`Step ${step + 1} of 3`}>{[0, 1, 2].map(i => <li key={i} className={i <= step ? "is-done" : ""} />)}</ol>
       </header>
 
       {step === 0 && <section>

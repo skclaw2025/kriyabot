@@ -462,7 +462,8 @@ button.kb-stat { text-align: left; font: inherit; cursor: pointer; }
 .kb-sync-sources b { color: var(--kb-heading); font-size: 13.5px; font-weight: 600; }
 .kb-sync-sources small { color: var(--kb-muted); font-size: 12px; }
 .kb-sync-sources small.is-error { color: var(--kb-danger); }
-.kb-steps { margin: 0; padding-left: 18px; color: var(--kb-muted); font-size: 13px; line-height: 1.6; }
+.kb-steps { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--kb-muted); font-size: 13px; line-height: 1.6; }
+.kb-steps b { color: var(--kb-text); }
 .kb-content .calendar-event-external { border-left-color: #2c9e8f !important; background: #eaf7f5 !important; }
 .kb-content .calendar-event-clash, .kb-content .agenda-item-clash { box-shadow: inset 0 0 0 1.5px var(--kb-danger); }
 .kb-clash-badge { margin-left: 4px; color: var(--kb-danger); font-weight: 700; }
@@ -615,9 +616,9 @@ html[data-theme="dark"], html[data-theme="dark"] body { background: #0f1016; }
 .kb-welcome-card { width: min(640px, 100%); padding: 28px 32px 26px; border: 1px solid var(--kb-border); border-radius: 22px; background: var(--kb-surface); box-shadow: var(--kb-shadow-lg); }
 .kb-welcome-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; }
 .kb-welcome-head img { height: 38px; }
-.kb-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.kb-steps li { width: 28px; height: 5px; border-radius: 99px; background: var(--kb-hover); transition: background .2s; }
-.kb-steps li.is-done { background: var(--kb-primary); }
+.kb-progress-dots { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.kb-progress-dots li { width: 28px; height: 5px; border-radius: 99px; background: var(--kb-hover); transition: background .2s; }
+.kb-progress-dots li.is-done { background: var(--kb-primary); }
 .kb-welcome h1 { margin: 0 0 6px; color: var(--kb-heading); font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
 .kb-welcome-lead { margin: 0 0 20px; color: var(--kb-muted); font-size: 14.5px; line-height: 1.55; }
 .kb-welcome section > footer { display: flex; justify-content: space-between; gap: 10px; margin-top: 24px; }
@@ -667,3 +668,23 @@ html[data-theme="dark"], html[data-theme="dark"] body { background: #0f1016; }
 .kb-delete-box { display: grid; gap: 10px; max-width: 460px; padding: 14px 16px; border: 1px solid var(--kb-danger-line); border-radius: 12px; background: var(--kb-danger-soft); }
 .kb-delete-box p { margin: 0; color: var(--kb-danger-ink); font-size: 13px; line-height: 1.5; }
 @media (max-width: 900px) { .kb-plan-now { grid-template-columns: 1fr; } .kb-plan-badge { padding: 0 0 12px; border-right: 0; border-bottom: 1px solid var(--kb-border); } .kb-meters, .kb-plan-grid { grid-template-columns: 1fr; } }
+
+/* ---------- 1 Dec 2026 — calendar fixes ---------- */
+.calendar-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+/* Meetings get their own colour so they don't look like tasks */
+.calendar-event-meeting { border-left-color: #e8833a !important; background: #fff4ea !important; color: #9a4f14 !important; }
+.legend-meeting { background: #e8833a !important; }
+.kb-app[data-theme="dark"] .calendar-event-meeting { background: #2b2019 !important; color: #f3a15c !important; }
+.calendar-event-external { border-left-color: #1f9d8f !important; }
+.kb-day-actions { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 0 4px; }
+button.kb-add-on-day { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.kb-day-actions .kb-add-on-day { margin: 0; color: var(--kb-primary); font-size: 12.5px; font-weight: 600; text-decoration: none; }
+.kb-day-actions .kb-add-on-day:hover { text-decoration: underline; }
+.kb-conflict { display: grid; gap: 10px; }
+.kb-conflict p { margin: 0; }
+.kb-conflict > div { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Sync panel: steps readable, form on one row */
+.kb-sync-panel .kb-steps li { padding-left: 2px; }
+.kb-sync-panel .kb-inline-row { display: flex; align-items: center; gap: 8px; }
+.kb-sync-panel .kb-inline-row .kb-input { width: auto; }
+@media (max-width: 860px) { .calendar-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; } .calendar-metrics > article { padding: 10px !important; } }

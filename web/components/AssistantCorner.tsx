@@ -45,13 +45,14 @@ function friendlyTime(value: string | undefined, zone: string) {
 }
 
 export function AssistantCorner({ userName, initialAssistantName, initialAssistantLanguage }: Props) {
-  // Open by itself only once per browser session; after that it stays where the person left it.
+  // Opens by itself once per browser session (Home only); after that it stays where the person left it.
   const [open, setOpen] = useState(false);
   useEffect(() => {
     try {
-      if (!sessionStorage.getItem("kriyabot:assistant-auto-opened")) {
+      // Only on Home and only on wide screens, so it never covers the calendar, tasks or money pages.
+      if (window.location.pathname === "/app" && !sessionStorage.getItem("kriyabot:assistant-auto-opened")) {
         sessionStorage.setItem("kriyabot:assistant-auto-opened", "1");
-        if (window.matchMedia("(min-width: 900px)").matches) setOpen(true);
+        if (window.matchMedia("(min-width: 1280px)").matches) setOpen(true);
       }
     } catch { /* storage blocked: stay closed */ }
   }, []);

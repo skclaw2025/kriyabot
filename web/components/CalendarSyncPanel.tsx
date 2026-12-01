@@ -84,7 +84,7 @@ export function CalendarSyncPanel({ onChanged, onClose }: { onChanged: () => voi
       </ol>
       <form className="kb-inline-row" onSubmit={addSource} style={{ marginTop: 10, flexWrap: "wrap" }}>
         <select className="kb-input" style={{ maxWidth: 140 }} value={name} onChange={e => setName(e.target.value)} aria-label="Calendar name"><option>Outlook</option><option>Google</option><option>iCloud</option><option>Office</option><option>Family</option></select>
-        <input className="kb-input" style={{ minWidth: 220 }} value={url} onChange={e => setUrl(e.target.value)} placeholder="https://outlook.office365.com/owa/calendar/…/calendar.ics" required aria-label="Calendar ICS link" />
+        <input className="kb-input" style={{ flex: "1 1 280px", minWidth: 0 }} value={url} onChange={e => setUrl(e.target.value)} placeholder="https://outlook.office365.com/owa/calendar/…/calendar.ics" required aria-label="Calendar ICS link" />
         <button className="kb-button kb-button-primary" disabled={busy || !url.trim()}>{busy ? "Connecting…" : "Connect"}</button>
       </form>
       {sources.length > 0 && <ul className="kb-sync-sources" style={{ marginTop: 12 }}>{sources.map(s => <li key={s.id}>

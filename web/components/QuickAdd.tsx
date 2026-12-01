@@ -51,7 +51,7 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () =>
   if (!open) return null;
   const tiles = [
     { label: "Task", hint: "To-do or reminder", href: "/app/tasks?new=1", icon: "✓", tone: "violet" },
-    { label: "Meeting", hint: "Say who and when", action: () => { setText("Meeting with "); inputRef.current?.focus(); }, icon: "◷", tone: "orange" },
+    { label: "Meeting", hint: "Pick date and time", href: "/app/calendar?meeting=1", icon: "◷", tone: "orange" },
     { label: "Expense", hint: "Money paid", href: "/app/finance?add=expense", icon: "−", tone: "red" },
     { label: "Income", hint: "Money received", href: "/app/finance?add=income", icon: "+", tone: "green" },
   ];
@@ -71,9 +71,7 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose: () =>
       <input ref={cameraRef} type="file" accept="image/*,application/pdf" capture="environment" hidden onChange={event => void scan(event)} />
       {error && <p className="kb-alert kb-alert-error" role="alert">{error}</p>}
       <div className="kb-quick-tiles">
-        {tiles.map(tile => tile.href
-          ? <Link key={tile.label} href={tile.href} className={`kb-quick-tile tone-${tile.tone}`} onClick={onClose}><i aria-hidden="true">{tile.icon}</i><b>{tile.label}</b><small>{tile.hint}</small></Link>
-          : <button key={tile.label} className={`kb-quick-tile tone-${tile.tone}`} onClick={tile.action}><i aria-hidden="true">{tile.icon}</i><b>{tile.label}</b><small>{tile.hint}</small></button>)}
+        {tiles.map(tile => <Link key={tile.label} href={tile.href} className={`kb-quick-tile tone-${tile.tone}`} onClick={event => { if (tile.label === "Meeting" && window.location.pathname === "/app/calendar") { event.preventDefault(); window.dispatchEvent(new Event("kriyabot:new-meeting")); } onClose(); }}><i aria-hidden="true">{tile.icon}</i><b>{tile.label}</b><small>{tile.hint}</small></Link>)}
       </div>
     </section>
   </div>;
