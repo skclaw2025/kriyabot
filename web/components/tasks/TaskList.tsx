@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { dayKey, formatDate, formatDateTime, formatTime, isOverdue, relativeDay } from "@/lib/datetime";
-import { Task, initials, isClosed, priorityLabel, statusLabel } from "./types";
+import { Task, initials, isClosed, priorityLabel, statusLabel, repeatLabel } from "./types";
 
 export type TaskGroup = { key: string; label: string; tasks: Task[]; tone?: "danger" | "muted" };
 
@@ -32,7 +32,12 @@ export function groupTasks(tasks: Task[]): TaskGroup[] {
 }
 
 export function dueLabel(task: Task) {
-  if (!task.due_at) return "No due date";
+  const due = dueText(task);
+  return task.repeat_rule ? `↻ ${due}` : due;
+}
+
+function dueText(task: Task) {
+  if (!task.due_at) return task.repeat_rule ? repeatLabel(task) : "No due date";
   const rel = relativeDay(task.due_at);
   if (rel === "Today") return `Today, ${formatTime(task.due_at)}`;
   if (rel) return `${rel}, ${formatTime(task.due_at)}`;

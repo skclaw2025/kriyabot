@@ -1,17 +1,23 @@
 {
-  "name": "Kriyabot",
+  "name": "Kriyabot — your personal AI assistant",
   "short_name": "Kriyabot",
-  "description": "Your work, projects, schedule, and personal AI assistant in one place.",
-  "start_url": "/app",
+  "description": "Tasks, meetings, bills and money in one place — in English and Hindi.",
+  "id": "/app",
+  "start_url": "/app?source=pwa",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "orientation": "portrait",
+  "background_color": "#f6f6f9",
   "theme_color": "#ffffff",
+  "lang": "en-IN",
+  "categories": ["productivity", "finance", "lifestyle"],
   "icons": [
-    {
-      "src": "/kriyabot-icon.png",
-      "sizes": "1254x1254",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "/kriyabot-icon.png", "sizes": "1254x1254", "type": "image/png", "purpose": "any" },
+    { "src": "/kriyabot-icon.png", "sizes": "1254x1254", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Add expense", "short_name": "Expense", "url": "/app/finance?add=expense" },
+    { "name": "My tasks", "short_name": "Tasks", "url": "/app/tasks" },
+    { "name": "Today’s calendar", "short_name": "Calendar", "url": "/app/calendar" }
   ]
 }

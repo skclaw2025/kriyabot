@@ -14,9 +14,34 @@ export type Task = {
   project_id?: number | null;
   assignees?: Member[];
   attachments?: Attachment[];
+  repeat_rule?: RepeatRule | null;
+  repeat_interval?: number | null;
+  repeat_until?: string | null;
+  reminder_minutes?: number | null;
   can_manage?: boolean;
   can_upload?: boolean;
 };
+
+export type RepeatRule = "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
+export const REPEATS: Array<{ value: RepeatRule | ""; label: string; unit?: string }> = [
+  { value: "", label: "Does not repeat" },
+  { value: "daily", label: "Every day", unit: "days" },
+  { value: "weekdays", label: "Every weekday (Mon–Fri)" },
+  { value: "weekly", label: "Every week", unit: "weeks" },
+  { value: "monthly", label: "Every month", unit: "months" },
+  { value: "yearly", label: "Every year", unit: "years" },
+];
+export const REMINDERS = [
+  { value: "", label: "No reminder" }, { value: "0", label: "At due time" }, { value: "10", label: "10 minutes before" },
+  { value: "30", label: "30 minutes before" }, { value: "60", label: "1 hour before" }, { value: "1440", label: "1 day before" },
+];
+export function repeatLabel(task: Pick<Task, "repeat_rule" | "repeat_interval">) {
+  if (!task.repeat_rule) return "";
+  const n = Math.max(1, task.repeat_interval ?? 1);
+  const unit = REPEATS.find(r => r.value === task.repeat_rule)?.unit;
+  if (task.repeat_rule === "weekdays") return "Weekdays";
+  return n === 1 || !unit ? REPEATS.find(r => r.value === task.repeat_rule)!.label.replace("Every", "Every") : `Every ${n} ${unit}`;
+}
 
 export const STATUSES = [
   { value: "open", label: "To do" },

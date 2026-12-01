@@ -8,10 +8,11 @@ import type { CSSProperties } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
 import { AssistantCorner } from "@/components/AssistantCorner";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
+import { MobileTabBar, QuickAddSheet } from "@/components/QuickAdd";
 import { formatDateTime, setActiveTimezone } from "@/lib/datetime";
 
-type Theme = { font_family?: string; font_size?: number; colors?: Record<string, string> };
-type Props = { user: { name?: string; email?: string; timezone?: string | null; workspace?: { name?: string } | null; role_assignments?: Array<{ role?: { name?: string } }>; preferences?: { theme?: Theme; notify_browser?: boolean; assistant_name?: string; assistant_language?: "en-IN" | "hi-IN"; avatar?: string | null } } };
+type Theme = { mode?: "light" | "dark" | "system"; font_family?: string; font_size?: number; colors?: Record<string, string> };
+type Props = { user: { onboarded_at?: string | null; plan?: string; name?: string; email?: string; timezone?: string | null; workspace?: { name?: string } | null; role_assignments?: Array<{ role?: { name?: string } }>; preferences?: { theme?: Theme; notify_browser?: boolean; assistant_name?: string; assistant_language?: "en-IN" | "hi-IN"; avatar?: string | null } } };
 const primaryLinks = [
   { href: "/app", label: "Home", icon: "overview" },
   { href: "/app/tasks", label: "My tasks", icon: "work" },
@@ -26,6 +27,7 @@ const teamLinks = [
   { href: "/app/files", label: "Files", icon: "files" },
 ];
 const moreLinks = [
+  { href: "/app/account", label: "Plan & privacy", icon: "shield" },
   { href: "/app/trash", label: "Trash", icon: "trash" },
   { href: "/app/profile", label: "Settings", icon: "profile" },
 ];
@@ -48,6 +50,9 @@ function Icon({ name }: { name: string }) {
     finance: <><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/><path d="M6 6V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/></>,
     search: <><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></>,
     menu: <><path d="M4 7h16M4 12h16M4 17h16"/></>,
+    shield: <><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></>,
+    moon: <><path d="M20 14.5A8 8 0 0 1 9.5 4 7 7 0 1 0 20 14.5Z"/></>,
+    sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></>,
   };
   return <svg {...common}>{paths[name]}</svg>;
 }
@@ -56,8 +61,23 @@ export function TaskFlowShell({ children, user }: React.PropsWithChildren<Props>
   // Every date in the app is shown in the person's timezone (India time by default).
   setActiveTimezone(user.timezone);
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const closeQuick = useCallback(() => setQuickOpen(false), []);
   useEffect(() => { setMobileOpen(false); }, [pathname]);
+  // New accounts (and accounts from before consent screens) finish a 1-minute setup first.
+  const needsOnboarding = !user.onboarded_at && pathname !== "/app/welcome";
+  useEffect(() => { if (needsOnboarding) router.replace("/app/welcome"); }, [needsOnboarding, router]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const typing = (event.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable]");
+      if (!typing && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "n") { event.preventDefault(); setQuickOpen(true); }
+    };
+    const onOpen = () => setQuickOpen(true);
+    document.addEventListener("keydown", onKey); window.addEventListener("kriyabot:quick-add", onOpen);
+    return () => { document.removeEventListener("keydown", onKey); window.removeEventListener("kriyabot:quick-add", onOpen); };
+  }, []);
   const isSuperAdmin = user.role_assignments?.some(assignment => assignment.role?.name === "super_admin") ?? false;
   const [theme, setTheme] = useState<Theme>(user.preferences?.theme ?? {});
   useEffect(() => {
@@ -66,12 +86,28 @@ export function TaskFlowShell({ children, user }: React.PropsWithChildren<Props>
     return () => window.removeEventListener("taskflow:theme-preview", preview);
   }, []);
   const fontFamilies: Record<string, string> = { system: 'var(--font-inter), "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif', Aptos: '"Aptos", "Segoe UI Variable", "Segoe UI", sans-serif', Tahoma: 'Tahoma, "Segoe UI", sans-serif', Georgia: 'Georgia, serif', Verdana: 'Verdana, sans-serif' };
+  const [systemDark, setSystemDark] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => setSystemDark(query.matches); sync();
+    query.addEventListener("change", sync); return () => query.removeEventListener("change", sync);
+  }, []);
+  const dark = theme.mode === "dark" || (theme.mode === "system" && systemDark);
+  useEffect(() => { document.documentElement.dataset.theme = dark ? "dark" : "light"; document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#12131a" : "#ffffff"); }, [dark]);
+  async function toggleDark() {
+    const next: Theme = { ...theme, mode: dark ? "light" : "dark" };
+    setTheme(next);
+    try { await fetch("/api/backend/me", { method: "PATCH", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ preferences: { theme: next } }) }); } catch { /* kept for this session */ }
+  }
+  // Custom colours apply to the light theme; dark mode keeps only the accent so text stays readable.
   const themeStyle = {
     "--tf-accent": theme.colors?.accent ?? "#5b3fd6",
-    "--tf-heading": theme.colors?.heading ?? "#1c1d29",
-    "--tf-text": theme.colors?.text ?? "#3f4254",
-    "--tf-background": theme.colors?.background ?? "#f6f6f9",
-    "--tf-surface": theme.colors?.surface ?? "#ffffff",
+    ...(dark ? {} : {
+      "--tf-heading": theme.colors?.heading ?? "#1c1d29",
+      "--tf-text": theme.colors?.text ?? "#3f4254",
+      "--tf-background": theme.colors?.background ?? "#f6f6f9",
+      "--tf-surface": theme.colors?.surface ?? "#ffffff",
+    }),
     "--tf-font-family": fontFamilies[theme.font_family ?? "system"] ?? fontFamilies.system,
     "--tf-font-scale": String((theme.font_size ?? 16) / 16),
   } as CSSProperties;
@@ -80,11 +116,14 @@ export function TaskFlowShell({ children, user }: React.PropsWithChildren<Props>
   const isActive = (href: string) => href === "/app" ? pathname === "/app" : pathname.startsWith(href);
   const navItem = (item: { href: string; label: string; icon: string }) => <Link key={item.href} href={item.href} className={`kb-nav-item ${isActive(item.href) ? "is-active" : ""}`} aria-current={isActive(item.href) ? "page" : undefined}><Icon name={item.icon}/><span>{item.label}</span></Link>;
 
-  return <div className="kb-app" style={themeStyle}>
+  if (needsOnboarding) return <div className="kb-app kb-app-blank" data-theme={dark ? "dark" : "light"} style={themeStyle}><div className="kb-boot"><img src="/kriyabot-logo.png" alt="Kriyabot" /><span className="kb-spinner" /></div></div>;
+  if (pathname === "/app/welcome") return <div className="kb-app kb-app-blank" data-theme={dark ? "dark" : "light"} style={themeStyle}>{children}</div>;
+
+  return <div className="kb-app" data-theme={dark ? "dark" : "light"} style={themeStyle}>
     {mobileOpen && <button className="kb-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
     <aside className={`kb-sidebar ${mobileOpen ? "is-open" : ""}`} aria-label="Main navigation">
       <Link className="kb-brand" href="/app" aria-label="Kriyabot home"><img src="/kriyabot-logo.png" alt="Kriyabot" /></Link>
-      <Link className="kb-new-button" href="/app/tasks?new=1"><Icon name="plus"/> New task</Link>
+      <button className="kb-new-button" onClick={() => setQuickOpen(true)}><Icon name="plus"/> Add anything <kbd>N</kbd></button>
       <div className="kb-sidebar-scroll">
         <nav className="kb-nav">{primaryLinks.map(navItem)}</nav>
         <p className="kb-nav-heading">Team</p>
@@ -104,19 +143,43 @@ export function TaskFlowShell({ children, user }: React.PropsWithChildren<Props>
         <h2 className="kb-topbar-title">{pageTitle}</h2>
         <GlobalSearch />
         <div className="kb-topbar-actions">
+          <button className="kb-theme-toggle" onClick={() => void toggleDark()} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"}><Icon name={dark ? "sun" : "moon"}/></button>
           <AssistantCorner userName={user.name ?? "there"} initialAssistantName={user.preferences?.assistant_name} initialAssistantLanguage={user.preferences?.assistant_language}/>
           <NotificationBell enabled={!!user.preferences?.notify_browser}/>
           <AccountMenu name={user.name} email={user.email} avatar={user.preferences?.avatar}/>
         </div>
       </header>
       <main className="kb-content">{children}</main>
+      <InstallHint />
     </div>
+    <MobileTabBar pathname={pathname} onAdd={() => setQuickOpen(true)} />
+    <QuickAddSheet open={quickOpen} onClose={closeQuick} />
   </div>;
+}
+
+/** Offer "Install app" on phones once (PWA), so Kriyabot opens full-screen from the home screen. */
+function InstallHint() {
+  type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+  const [promptEvent, setPromptEvent] = useState<InstallEvent | null>(null);
+  useEffect(() => {
+    if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    let dismissed = false;
+    try { dismissed = localStorage.getItem("kriyabot:install-dismissed") === "1"; } catch { /* ignore */ }
+    const onPrompt = (event: Event) => { event.preventDefault(); if (!dismissed) setPromptEvent(event as InstallEvent); };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
+  if (!promptEvent) return null;
+  const dismiss = () => { try { localStorage.setItem("kriyabot:install-dismissed", "1"); } catch { /* ignore */ } setPromptEvent(null); };
+  return <div className="kb-install" role="status"><img src="/kriyabot-icon.png" alt="" /><span><b>Install Kriyabot</b><small>Open it from your home screen like an app.</small></span>
+    <button className="kb-button kb-button-primary kb-button-sm" onClick={() => { void promptEvent.prompt(); void promptEvent.userChoice.finally(dismiss); }}>Install</button>
+    <button className="kb-icon-button" onClick={dismiss} aria-label="Not now">✕</button></div>;
 }
 
 function titleFor(pathname: string) {
   if (pathname === "/app") return "Home";
   if (pathname.startsWith("/app/profile")) return "Profile & settings";
+  if (pathname.startsWith("/app/account")) return "Plan & privacy";
   if (pathname.startsWith("/admin")) return "Users";
   return [...primaryLinks, ...teamLinks, ...moreLinks].find(item => item.href !== "/app" && pathname.startsWith(item.href))?.label ?? "Kriyabot";
 }

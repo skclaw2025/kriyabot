@@ -33,7 +33,13 @@ function isAllowed(segments: string[], method: string): boolean {
   if (resource === "saved-places") return segments.length === 1 && method === "POST" || segments.length === 2 && isId(id) && method === "DELETE";
   if (resource === "notifications") return segments.length === 1 && method === "GET" || segments.length === 3 && isId(id) && child === "read" && method === "POST" || segments.join("/") === "notifications/push/key" && method === "GET" || segments.join("/") === "notifications/push/subscriptions" && method === "POST" || segments.join("/") === "notifications/push/unsubscribe" && method === "POST";
   if (resource === "people") return segments.length === 1 && method === "GET";
-  if (resource === "me") return segments.length === 1 && ["GET", "PATCH"].includes(method);
+  if (resource === "me") {
+    if (segments.length === 1) return ["GET", "PATCH", "DELETE"].includes(method);
+    if (segments.length === 2 && ["plan", "export"].includes(id ?? "")) return method === "GET";
+    if (segments.length === 2 && id === "onboarding") return method === "POST";
+    if (segments.length === 2 && id === "consents") return ["GET", "PUT"].includes(method);
+    return false;
+  }
   if (resource === "conversations") {
     if (segments.length === 1) return method === "GET";
     if (segments.length === 2 && id === "direct") return method === "POST";
@@ -66,7 +72,9 @@ async function forward(request: NextRequest, context: Context) {
   if (!token) return NextResponse.json({ message: "Unauthenticated." }, { status: 401 });
   const incomingType = request.headers.get("Content-Type");
   const isMultipart = incomingType?.toLowerCase().startsWith("multipart/form-data") ?? false;
-  const body = method === "GET" || method === "DELETE" ? undefined : isMultipart ? await request.arrayBuffer() : await request.text();
+  const raw = method === "GET" ? undefined : isMultipart ? await request.arrayBuffer() : await request.text();
+  // DELETE usually has no body; "delete my account" sends the password and confirmation.
+  const body = method === "DELETE" && !raw ? undefined : raw;
   let upstream: Response;
   try {
     upstream = await fetch(`${apiBase()}/${segments.map(encodeURIComponent).join("/")}${request.nextUrl.search}`, {
@@ -109,6 +117,7 @@ async function forward(request: NextRequest, context: Context) {
 export const GET = forward;
 export const POST = forward;
 export const PATCH = forward;
+export const PUT = forward;
 export const DELETE = forward;
 
 // Bill scanning and AI replies can take longer than Vercel's default function timeout.

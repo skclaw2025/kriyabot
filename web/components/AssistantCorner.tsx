@@ -370,6 +370,20 @@ export function AssistantCorner({ userName, initialAssistantName, initialAssista
     window.speechSynthesis.speak(utterance);
   }
 
+  // Quick add (bottom bar, + button) opens the assistant with a command or straight into voice.
+  const commandRef = useRef(executeVoiceCommand); commandRef.current = executeVoiceCommand;
+  const voiceStartRef = useRef(startVoiceMode); voiceStartRef.current = startVoiceMode;
+  useEffect(() => {
+    const onRequest = (event: Event) => {
+      const detail = (event as CustomEvent<{ text?: string; voice?: boolean }>).detail ?? {};
+      setOpen(true);
+      if (detail.text?.trim()) void commandRef.current(detail.text.trim());
+      else if (detail.voice) void voiceStartRef.current(false);
+    };
+    window.addEventListener("kriyabot:assistant", onRequest);
+    return () => window.removeEventListener("kriyabot:assistant", onRequest);
+  }, []);
+
   return <div className="assistant-corner">
     <button className={`assistant-corner-trigger ${open ? "assistant-corner-trigger-open" : ""}`} aria-label={`${assistantName} assistant`} aria-expanded={open} onClick={() => { const opening = !open; if (!opening) stopVoiceMode(); setOpen(opening); if (opening) void refreshAgenda(); }}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8v3M5.6 5.6l2.1 2.1M2.8 12h3M18.2 12h3M16.3 7.7l2.1-2.1"/><path d="M8 14a4 4 0 1 1 8 0c0 2-1 2-1 4H9c0-2-1-2-1-4ZM9.5 21h5"/></svg>

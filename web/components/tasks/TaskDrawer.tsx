@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { formatDateTime, fromLocalInput, getActiveTimezone, isOverdue, toLocalInput } from "@/lib/datetime";
-import { Attachment, Member, PRIORITIES, ProjectRef, STATUSES, Task, fileSize, initials, readJson } from "./types";
+import { Attachment, Member, PRIORITIES, ProjectRef, REMINDERS, REPEATS, STATUSES, Task, fileSize, initials, readJson } from "./types";
 
 type Props = {
   /** The task to show, or null to create a new one. */
@@ -21,6 +21,8 @@ type Props = {
 export function TaskDrawer({ task, projects, members, defaultProjectId = null, defaultDueAt = null, onClose, onChanged }: Props) {
   const creating = !task;
   const [assignees, setAssignees] = useState<number[]>(task?.assignees?.map(person => person.id) ?? []);
+  const [repeat, setRepeat] = useState<string>(task?.repeat_rule ?? "");
+  useEffect(() => { setRepeat(task?.repeat_rule ?? ""); }, [task?.id, task?.repeat_rule]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -49,6 +51,10 @@ export function TaskDrawer({ task, projects, members, defaultProjectId = null, d
       start_at: fromLocalInput(form.get("start_at")),
       due_at: fromLocalInput(form.get("due_at")),
       assignee_ids: assignees,
+      repeat_rule: form.get("repeat_rule") ? String(form.get("repeat_rule")) : null,
+      repeat_interval: Math.min(12, Math.max(1, Number(form.get("repeat_interval") || 1))),
+      repeat_until: form.get("repeat_until") ? String(form.get("repeat_until")) : null,
+      reminder_minutes: form.get("reminder_minutes") === "" || form.get("reminder_minutes") === null ? null : Number(form.get("reminder_minutes")),
       ...(creating ? {} : { status: form.get("status") }),
     };
     if (!body.title) { setError("Give the task a title."); return; }
@@ -143,6 +149,13 @@ export function TaskDrawer({ task, projects, members, defaultProjectId = null, d
           <label className="kb-field"><span>Starts</span><input name="start_at" type="datetime-local" defaultValue={toLocalInput(task?.start_at)} disabled={!canEdit} /></label>
           {!creating && <label className="kb-field"><span>Status</span><select name="status" defaultValue={task!.status} disabled={!canEdit}>{STATUSES.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>}
         </div>
+        <div className="kb-field-grid kb-repeat-grid">
+          <label className="kb-field"><span>↻ Repeat</span><select name="repeat_rule" value={repeat} onChange={event => setRepeat(event.target.value)} disabled={!canEdit}>{REPEATS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}</select></label>
+          {repeat && repeat !== "weekdays" && <label className="kb-field"><span>Every</span><input name="repeat_interval" type="number" min={1} max={12} defaultValue={task?.repeat_interval ?? 1} disabled={!canEdit} /></label>}
+          {repeat && <label className="kb-field"><span>Until (optional)</span><input name="repeat_until" type="date" defaultValue={task?.repeat_until ?? ""} disabled={!canEdit} /></label>}
+          <label className="kb-field"><span>🔔 Remind me</span><select name="reminder_minutes" defaultValue={task?.reminder_minutes == null ? "" : String(task.reminder_minutes)} disabled={!canEdit}>{REMINDERS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}</select></label>
+        </div>
+        {repeat && <p className="kb-hint">When you mark this done, the next one is created automatically{repeat === "monthly" ? " — handy for rent, EMI, fees and bills" : ""}.</p>}
         <p className="kb-hint">Times are in {zoneLabel}.</p>
 
         {members.length > 0 && <fieldset className="kb-field kb-assignees"><legend>Assignees</legend><div>{members.map(member => <label key={member.id} className={assignees.includes(member.id) ? "is-selected" : ""}>

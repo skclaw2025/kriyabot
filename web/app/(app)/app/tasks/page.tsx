@@ -34,6 +34,8 @@ function TasksView() {
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(""), 4000); return () => window.clearTimeout(timer); }, [notice]);
   const [search, setSearch] = useState("");
 
   const setParams = useCallback((changes: Record<string, string | null>) => {
@@ -64,6 +66,7 @@ function TasksView() {
     try {
       const response = await fetch(`/api/backend/tasks/${task.id}/status`, { method: "PATCH", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ status }) });
       if (!response.ok) { const data = await readJson(response); setError(data.message ?? "The task couldn’t be updated."); await load(); }
+      else if (status === "done" && task.repeat_rule) { setNotice(`Done. The next “${task.title}” is scheduled.`); await load(); }
     } catch { setError("Kriyabot couldn’t be reached. Try again."); await load(); }
   }
 
@@ -117,6 +120,7 @@ function TasksView() {
     </div>
 
     {error && <p className="kb-alert kb-alert-error" role="alert">{error}</p>}
+    {notice && <p className="kb-toast" role="status">{notice}</p>}
     {openTaskId && !loading && !openTask && <p className="kb-alert">That task couldn’t be found. It may have been moved to Trash.</p>}
 
     {loading ? <div className="kb-card"><div className="kb-skeleton-rows">{[0, 1, 2, 3, 4].map(i => <span key={i} />)}</div></div>
