@@ -41,14 +41,17 @@ export default function AccountPage() {
   const [password, setPassword] = useState("");
   const [confirmWord, setConfirmWord] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [planError, setPlanError] = useState("");
 
   const load = useCallback(async () => {
     try {
       const [u, c] = await Promise.all([fetch("/api/backend/me/plan", { cache: "no-store" }), fetch("/api/backend/me/consents", { cache: "no-store" })]);
-      const [uData, cData] = await Promise.all([u.json(), c.json()]);
-      if (!u.ok) throw new Error(uData.message ?? "Plan details couldn’t be loaded.");
-      setUsage(uData); if (c.ok) setConsents(cData);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn’t load your plan."); }
+      const [uData, cData] = await Promise.all([u.json().catch(() => ({})), c.json().catch(() => ({}))]);
+      if (u.ok) { setUsage(uData); setPlanError(""); } else setPlanError("Your plan and usage couldn’t be loaded right now. Your privacy settings below still work.");
+      if (c.ok) setConsents(cData);
+    } catch { setPlanError("Kriyabot couldn’t be reached. Check your connection and refresh."); }
+    finally { setLoaded(true); }
   }, []);
   useEffect(() => { void load(); }, [load]);
 
@@ -69,13 +72,15 @@ export default function AccountPage() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Your account couldn’t be deleted."); setBusy(false); }
   }
 
-  if (!usage) return <div className="kb-page">{error ? <p className="kb-alert kb-alert-error">{error}</p> : <div className="kb-skeleton" style={{ height: 240 }} />}</div>;
-  const plan = usage.plan;
+  if (!loaded) return <div className="kb-page"><div className="kb-skeleton" style={{ height: 240 }} /></div>;
+  const plan = usage?.plan;
   return <div className="kb-page kb-account">
     <header className="kb-page-header"><div><h1>Plan & privacy</h1><p>Your AI allowance, your plan, and full control over your data.</p></div></header>
     {error && <p className="kb-alert kb-alert-error" role="alert">{error}</p>}
     {notice && <p className="kb-toast" role="status" onAnimationEnd={() => setNotice("")}>{notice}</p>}
 
+    {planError && <p className="kb-alert kb-alert-warn" role="status">{planError}</p>}
+    {usage && plan && <>
     <section className="kb-card kb-plan-now">
       <div className="kb-plan-badge"><span>Current plan</span><b>{plan.label}</b>{usage.renews_at && <small>Renews {formatDate(usage.renews_at)}</small>}</div>
       <div className="kb-meters">
@@ -107,6 +112,8 @@ export default function AccountPage() {
       </article>)}</div>
       <p className="kb-hint">Online payment by UPI AutoPay and cards is being set up. Until then, Upgrade sends us an e-mail and we’ll switch your plan.</p>
     </section>
+
+    </>}
 
     <section className="kb-card">
       <h2>Privacy choices</h2>
