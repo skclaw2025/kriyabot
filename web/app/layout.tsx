@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import "./kriyabot-ui.css";
+import { SpellAssist } from "@/components/SpellAssist";
 
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
@@ -22,5 +23,5 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en-IN" className={inter.variable}><body>{children}</body></html>;
+  return <html lang="en-IN" className={inter.variable}><body>{children}<SpellAssist /></body></html>;
 }
