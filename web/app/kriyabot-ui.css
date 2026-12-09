@@ -1211,3 +1211,29 @@ button.kb-add-on-day { padding: 0; border: 0; background: none; font: inherit; c
 .assistant-voice-stage.stage-speaking .assistant-voice-orb { box-shadow: 0 0 0 10px rgba(91,63,214,.12), 0 0 0 22px rgba(91,63,214,.06); cursor: pointer; }
 .assistant-voice-answer { max-height: 120px; overflow: auto; font-size: 13.5px !important; opacity: .9; }
 .assistant-corner-message .assistant-undo { font-size: 11.5px; line-height: 1.2; padding: 3px 10px; width: auto; height: auto; }
+
+/* ---------- 12 Dec 2026 — assistant voice picker ---------- */
+.kb-voice-picker { display: grid; gap: 16px; }
+.kb-voice-label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--kb-heading); }
+.kb-voice-styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.kb-voice-styles button { display: grid; gap: 2px; padding: 10px 12px; text-align: left; border: 1.5px solid var(--kb-border); border-radius: 12px; background: var(--kb-surface); color: var(--kb-text); cursor: pointer; font: inherit; }
+.kb-voice-styles button b { font-size: 14px; color: var(--kb-heading); } .kb-voice-styles button small { font-size: 11.5px; color: var(--kb-muted); }
+.kb-voice-styles button.is-on { border-color: var(--kb-primary); background: var(--kb-primary-soft); }
+.kb-voice-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.kb-voice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kb-voice-card { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 8px; border: 1.5px solid var(--kb-border); border-radius: 12px; background: var(--kb-surface); }
+.kb-voice-card.is-on { border-color: var(--kb-primary); background: var(--kb-primary-soft); }
+.kb-voice-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 2px; text-align: left; cursor: pointer; font: inherit; color: var(--kb-text); }
+.kb-voice-pick span:last-child { display: grid; min-width: 0; } .kb-voice-pick b { font-size: 13.5px; color: var(--kb-heading); } .kb-voice-pick small { font-size: 11.5px; color: var(--kb-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kb-voice-avatar { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--kb-subtle); color: var(--kb-muted); font-weight: 700; }
+.kb-voice-avatar.g-female { background: #fde7f1; color: #b3245f; } .kb-voice-avatar.g-male { background: #e4ecfd; color: #2853b8; }
+.kb-voice-play { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--kb-border); background: var(--kb-surface); color: var(--kb-primary); cursor: pointer; font-size: 12px; }
+.kb-voice-play:hover { border-color: var(--kb-primary); background: var(--kb-primary-soft); }
+.kb-voice-note { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--kb-warning-soft); color: var(--kb-warning); font-size: 12.5px; }
+.kb-voice-device summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--kb-muted); }
+.kb-voice-device .kb-voice-grid { margin: 10px 0 6px; } .kb-voice-device small { color: var(--kb-muted); font-size: 12px; }
+.kb-voice-speed { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--kb-muted); }
+.kb-voice-speed input { flex: 1; max-width: 320px; accent-color: var(--kb-primary); }
+.kb-voice-speed b { color: var(--kb-heading); font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .kb-voice-groups { grid-template-columns: 1fr; } .kb-voice-styles button { padding: 8px 9px; } .kb-voice-styles button small { font-size: 10.5px; } }
+@media (max-width: 420px) { .kb-voice-card { padding: 5px; gap: 4px; } .kb-voice-pick { gap: 7px; } .kb-voice-avatar { width: 28px; height: 28px; } .kb-voice-play { width: 28px; height: 28px; } }

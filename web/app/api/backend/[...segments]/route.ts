@@ -21,7 +21,7 @@ function isAllowed(segments: string[], method: string): boolean {
     if (id === "sources") return segments.length === 2 && method === "POST" || segments.length === 3 && isId(child) && method === "DELETE" || segments.length === 4 && isId(child) && childId === "refresh" && method === "POST";
     return false;
   }
-  if (resource === "assistant") return segments.length === 2 && ["context", "briefing"].includes(id ?? "") && method === "GET" || segments.length === 2 && ["parse", "ask", "command", "undo"].includes(id ?? "") && method === "POST";
+  if (resource === "assistant") return segments.length === 2 && ["context", "briefing"].includes(id ?? "") && method === "GET" || segments.length === 2 && ["parse", "ask", "command", "undo", "speak"].includes(id ?? "") && method === "POST" || segments.length === 2 && id === "voices" && method === "GET";
   if (resource === "meetings") return segments.length === 1 && ["GET", "POST"].includes(method) || segments.length === 2 && id === "conflicts" && method === "POST" || segments.length === 2 && isId(id) && method === "DELETE" || segments.length === 3 && isId(id) && ["cancel", "restore"].includes(child ?? "") && method === "POST";
   if (resource === "finance") {
     if (id === "heads") return segments.length === 2 && ["GET", "POST"].includes(method) || segments.length === 3 && isId(child) && ["PATCH", "DELETE"].includes(method);

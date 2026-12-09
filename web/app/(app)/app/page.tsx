@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { isCloudVoice, playCloudVoice, stopCloudVoice } from "@/lib/assistant-voice";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { dueLabel } from "@/components/tasks/TaskList";
@@ -186,9 +187,8 @@ function CheckIn({ briefing }: { briefing: Briefing }) {
   const bills = briefing.bills_due ?? [];
   const warnings = briefing.budget_warnings ?? [];
   const [speaking, setSpeaking] = useState(false);
-  function listen() {
-    if (!("speechSynthesis" in window)) return;
-    if (speaking) { window.speechSynthesis.cancel(); setSpeaking(false); return; }
+  async function listen() {
+    if (speaking) { stopCloudVoice(); try { window.speechSynthesis.cancel(); } catch { /* ignore */ } setSpeaking(false); return; }
     const say = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
     const parts = [
       `${briefing.greeting ?? "Hello"}.`,
@@ -200,16 +200,24 @@ function CheckIn({ briefing }: { briefing: Briefing }) {
       ...warnings.slice(0, 2).map(w => `You've used ${w.used_pct} percent of your ${w.name} budget.`),
       ...clashes.map(c => `${c.day} at ${c.at}, ${c.a} overlaps ${c.b}.`),
     ].filter(Boolean);
+    // The voice chosen in Settings (clear Indian cloud voice when available, else the device voice).
+    setSpeaking(true);
+    const ctx = await fetch("/api/backend/assistant/context", { cache: "no-store" }).then(r => r.json()).catch(() => ({}));
+    if (isCloudVoice(ctx.assistant_voice)) {
+      const result = await playCloudVoice(parts.join(" "), { voice: ctx.assistant_voice, style: ctx.assistant_style === "hindi" ? "english" : (ctx.assistant_style ?? "english"), pace: Number(ctx.assistant_voice_pace) || 1 });
+      if (result.played) { setSpeaking(false); return; }
+    }
+    if (!("speechSynthesis" in window)) { setSpeaking(false); return; }
     const u = new SpeechSynthesisUtterance(parts.join(" "));
-    u.lang = "en-IN"; u.rate = 1;
+    u.lang = "en-IN"; u.rate = Number(ctx.assistant_voice_pace) || 1;
     const voice = window.speechSynthesis.getVoices().find(v => v.lang === "en-IN") ?? window.speechSynthesis.getVoices().find(v => v.lang.startsWith("en"));
     if (voice) u.voice = voice;
     u.onend = () => setSpeaking(false); u.onerror = () => setSpeaking(false);
-    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); setSpeaking(true);
+    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u);
   }
-  useEffect(() => () => { if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel(); }, []);
+  useEffect(() => () => { stopCloudVoice(); if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel(); }, []);
   return <section className="kb-checkin" aria-label={evening ? "Evening wrap-up" : "Daily check-in"}>
-    <header className="kb-card-header" style={{ marginBottom: 0 }}><h2>{evening ? "Evening wrap-up" : "Daily check-in"}</h2><span className="kb-head-actions"><button className="kb-button kb-button-ghost kb-button-sm kb-listen" onClick={listen} aria-pressed={speaking}>{speaking ? "■ Stop" : "▶ Listen"}</button><Link href="/app/finance">Open finance →</Link></span></header>
+    <header className="kb-card-header" style={{ marginBottom: 0 }}><h2>{evening ? "Evening wrap-up" : "Daily check-in"}</h2><span className="kb-head-actions"><button className="kb-button kb-button-ghost kb-button-sm kb-listen" onClick={() => void listen()} aria-pressed={speaking}>{speaking ? "■ Stop" : "▶ Listen"}</button><Link href="/app/finance">Open finance →</Link></span></header>
     {evening && <p className="kb-checkin-evening">{briefing.done_today ? `✓ ${briefing.done_today} task${briefing.done_today === 1 ? "" : "s"} done today.` : "No tasks marked done today."}{briefing.today.tasks_due ? ` ${briefing.today.tasks_due} still due today.` : ""}</p>}
     {(bills.length > 0 || warnings.length > 0) && <div className="kb-checkin-money-alerts">
       {bills.slice(0, 3).map(b => <Link key={b.id} href="/app/finance?view=bills" className={`kb-checkin-bill ${b.days_left <= 0 ? "is-due" : ""}`}>🧾 <b>{b.name}</b>{b.amount ? ` ${formatINR(b.amount, { decimals: false })}` : ""} · {b.days_left < 0 ? "overdue" : b.days_left === 0 ? "due today" : b.days_left === 1 ? "due tomorrow" : `due in ${b.days_left} days`}</Link>)}

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { resolveAssistantVoice, type AssistantVoiceId } from "@/lib/assistant-voice";
+import { deviceFallbackFor, isCloudVoice, playCloudVoice, resolveAssistantVoice, stopCloudVoice, type AssistantStyle, type AssistantVoiceId } from "@/lib/assistant-voice";
 
 type AgendaItem = { id: string; title: string; kind: string; phase?: string; start?: string; start_at?: string; detail?: string; status?: string; overdue?: boolean };
 type Undo = { type: "task_reopen" | "meeting_restore" | "bill_unpay" | "delete_task" | "delete_meeting" | "delete_entry"; id: number; status?: string; entry_id?: number; due?: string };
@@ -126,7 +126,9 @@ export function AssistantCorner({ userName, initialAssistantName, initialAssista
   const [portalReady, setPortalReady] = useState(false);
   const [assistantName, setAssistantName] = useState(initialAssistantName || "Kriyabot Assistant");
   const [inputLanguage, setInputLanguage] = useState<"en-IN" | "hi-IN">(initialAssistantLanguage || "en-IN");
-  const voiceRef = useRef<AssistantVoiceId>("india_female_warm");
+  const voiceRef = useRef<AssistantVoiceId | string>("india_female_warm");
+  const styleRef = useRef<AssistantStyle>("english");
+  const paceRef = useRef(1);
   const [timezone, setTimezone] = useState("UTC");
   const [agenda, setAgenda] = useState<AgendaItem[]>([]);
   const [agendaLoading, setAgendaLoading] = useState(true);
@@ -179,7 +181,7 @@ export function AssistantCorner({ userName, initialAssistantName, initialAssista
         const zone = context.timezone || "UTC";
         const language: "en-IN" | "hi-IN" = context.assistant_language || initialAssistantLanguage || "en-IN";
         const name = context.assistant_name || "Kriyabot Assistant";
-        voiceRef.current = context.assistant_voice || "india_female_warm";
+        voiceRef.current = context.assistant_voice || "india_female_warm"; styleRef.current = context.assistant_style || "english"; paceRef.current = Number(context.assistant_voice_pace) || 1;
         setTimezone(zone); setAssistantName(name); setInputLanguage(language);
         setProjects(context.projects ?? []); setPlaces(context.places ?? []);
         const planned = (context.today_schedule ?? []).filter((item: AgendaItem) => item.phase !== "completed");
@@ -218,7 +220,7 @@ export function AssistantCorner({ userName, initialAssistantName, initialAssista
       setTimezone(context.timezone || "UTC");
       setAssistantName(context.assistant_name || "Kriyabot Assistant");
       setInputLanguage(context.assistant_language || initialAssistantLanguage || "en-IN");
-      voiceRef.current = context.assistant_voice || "india_female_warm";
+      voiceRef.current = context.assistant_voice || "india_female_warm"; styleRef.current = context.assistant_style || "english"; paceRef.current = Number(context.assistant_voice_pace) || 1;
       setAgenda((context.today_schedule ?? []).filter((item: AgendaItem) => item.phase !== "completed"));
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not refresh today's schedule."); }
     finally { setAgendaLoading(false); }
@@ -300,7 +302,7 @@ export function AssistantCorner({ userName, initialAssistantName, initialAssista
     return answer;
   }
 
-  function stopSpeaking() { try { window.speechSynthesis?.cancel(); } catch { /* ignore */ } setSpeaking(false); }
+  function stopSpeaking() { stopCloudVoice(); try { window.speechSynthesis?.cancel(); } catch { /* ignore */ } setSpeaking(false); }
 
   // Timers: tick every second while any is running; announce when one finishes.
   useEffect(() => {
@@ -574,16 +576,31 @@ export function AssistantCorner({ userName, initialAssistantName, initialAssista
   function dictate() { if (voiceModeRef.current !== "off") stopVoiceMode(); else void startVoiceMode(false); }
 
   function speak(text: string, language: "en-IN" | "hi-IN" = inputLanguage, onComplete?: () => void) {
-    if (!("speechSynthesis" in window) || !text) { onComplete?.(); return; }
+    if (!text) { onComplete?.(); return; }
+    // Clear Indian cloud voice first (paid plans / testers); the device voice is the free fallback.
+    if (isCloudVoice(String(voiceRef.current))) {
+      setSpeaking(true);
+      const style: AssistantStyle = language === "hi-IN" || /[\u0900-\u097F]/.test(text) ? "hindi" : styleRef.current;
+      void playCloudVoice(text, { voice: String(voiceRef.current), style, pace: paceRef.current }).then(result => {
+        if (result.played) { setSpeaking(false); onComplete?.(); }
+        else deviceSpeak(text, language, onComplete);
+      });
+      return;
+    }
+    deviceSpeak(text, language, onComplete);
+  }
+
+  function deviceSpeak(text: string, language: "en-IN" | "hi-IN", onComplete?: () => void) {
+    if (!("speechSynthesis" in window) || !text) { setSpeaking(false); onComplete?.(); return; }
     window.speechSynthesis.cancel();
     // Read numbers and symbols the way a person would say them.
     const spoken = text.replace(/₹\s?([\d,]+(?:\.\d+)?)/g, (_, n) => `${n} rupees`).replace(/[“”"]/g, "").replace(/\s·\s/g, ", ").replace(/https?:\/\/\S+/g, "");
     const utterance = new SpeechSynthesisUtterance(spoken);
     const voices = window.speechSynthesis.getVoices();
-    const selected = resolveAssistantVoice(voiceRef.current, voices);
+    const selected = resolveAssistantVoice(deviceFallbackFor(String(voiceRef.current)), voices);
     const devanagari = /[\u0900-\u097F]/.test(spoken);
     const hindiVoice = language === "hi-IN" || devanagari ? voices.find((voice) => voice.lang.toLowerCase().replaceAll("_", "-").startsWith("hi")) : undefined;
-    utterance.voice = hindiVoice ?? selected.voice ?? null; utterance.lang = hindiVoice || devanagari ? "hi-IN" : selected.lang; utterance.rate = selected.rate; utterance.pitch = selected.pitch; utterance.volume = 0.95;
+    utterance.voice = hindiVoice ?? selected.voice ?? null; utterance.lang = hindiVoice || devanagari ? "hi-IN" : selected.lang; utterance.rate = selected.rate * paceRef.current; utterance.pitch = selected.pitch; utterance.volume = 0.95;
     let finished = false;
     const done = () => { if (finished) return; finished = true; setSpeaking(false); onComplete?.(); };
     utterance.onend = done; utterance.onerror = done;

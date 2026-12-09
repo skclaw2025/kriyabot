@@ -18,7 +18,7 @@ const MODES: Array<{ key: Mode; title: string; text: string }> = [
   { key: "open", title: "Open to everyone", text: "Everyone can use AI within their plan’s limits." },
   { key: "off", title: "AI off", text: "Emergency stop. Nobody except Super Admins can use AI." },
 ];
-const FEATURE: Record<string, string> = { parse: "Voice & typed commands", chat: "Assistant chat", scan: "Bill scans", scan_retry: "Bill re-reads (Sonnet)" };
+const FEATURE: Record<string, string> = { parse: "Voice & typed commands", chat: "Assistant chat", scan: "Bill scans", scan_retry: "Bill re-reads (Sonnet)", tts: "Indian voices (Sarvam)" };
 const PLAN_LABEL: Record<string, string> = { free: "Free", personal: "Personal", family: "Family", unlimited: "Owner" };
 const rupees = (v: number) => `₹${v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
