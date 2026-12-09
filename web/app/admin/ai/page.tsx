@@ -5,7 +5,7 @@ import { AiLimitsDialog, LIMITS, showLimit } from "@/components/admin/AiLimitsDi
 
 type Mode = "open" | "allowlist" | "off";
 type PlanRow = { key: string; label: string; users: number; default: Record<string, number | null>; effective: Record<string, number | null>; override: Record<string, number> };
-type Row = { id: number; name: string; email: string; plan: string; ai_access: "default" | "allowed" | "blocked"; custom: boolean; note?: string | null; requests_month: number; requests_today: number; cost_month_inr: number };
+type Row = { is_super_admin?: boolean; id: number; name: string; email: string; plan: string; ai_access: "default" | "allowed" | "blocked"; custom: boolean; note?: string | null; requests_month: number; requests_today: number; cost_month_inr: number };
 type Overview = {
   mode: Mode; monthly_budget_inr: number | null; spend_month_inr: number; spend_today_inr: number; requests_month: number; users_using_ai_month: number;
   plans: PlanRow[]; daily: Array<{ date: string; requests: number; inr: number }>; by_feature: Array<{ feature: string; requests: number; inr: number }>;
@@ -138,14 +138,14 @@ export default function AdminAiPage() {
         <thead><tr><th>Person</th><th>Plan</th><th>AI access</th><th>Today</th><th>This month</th><th>Cost</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
         <tbody>{data.users.data.length ? data.users.data.map(u => <tr key={u.id}>
           <td className="kb-admin-cell-user kb-ai-person"><b>{u.name}</b><small className="kb-admin-muted">{u.email}{u.note ? ` · ${u.note}` : ""}</small></td>
-          <td data-label="Plan"><span className={`kb-admin-plan pl-${u.plan}`}>{PLAN_LABEL[u.plan] ?? u.plan}</span></td>
-          <td data-label="AI access">{u.plan === "unlimited" ? <span className="kb-ai-pill acc-allowed">Always on</span> : <><span className={`kb-ai-pill acc-${u.ai_access}`}>{u.ai_access === "default" ? "Follows app" : u.ai_access === "allowed" ? "Allowed" : "Blocked"}</span>{u.custom && <span className="kb-ai-pill acc-custom">Own limits</span>}</>}</td>
+          <td data-label="Plan"><span className={`kb-admin-plan pl-${u.is_super_admin ? "unlimited" : u.plan}`}>{u.is_super_admin ? "Owner" : PLAN_LABEL[u.plan] ?? u.plan}</span></td>
+          <td data-label="AI access">{(u.plan === "unlimited" || u.is_super_admin) ? <span className="kb-ai-pill acc-allowed">Always on</span> : <><span className={`kb-ai-pill acc-${u.ai_access}`}>{u.ai_access === "default" ? "Follows app" : u.ai_access === "allowed" ? "Allowed" : "Blocked"}</span>{u.custom && <span className="kb-ai-pill acc-custom">Own limits</span>}</>}</td>
           <td data-label="Today">{u.requests_today}</td>
           <td data-label="This month">{u.requests_month}</td>
           <td data-label="Cost"><b>{rupees(u.cost_month_inr)}</b></td>
           <td className="kb-ai-row-actions">
-            {u.plan !== "unlimited" && u.ai_access !== "allowed" && <button className="kb-admin-quick ok" disabled={busy} onClick={() => void quickAccess(u, "allowed")}>Allow</button>}
-            {u.plan !== "unlimited" && u.ai_access === "allowed" && <button className="kb-admin-quick" disabled={busy} onClick={() => void quickAccess(u, "default")}>Remove</button>}
+            {!(u.plan === "unlimited" || u.is_super_admin) && u.ai_access !== "allowed" && <button className="kb-admin-quick ok" disabled={busy} onClick={() => void quickAccess(u, "allowed")}>Allow</button>}
+            {!(u.plan === "unlimited" || u.is_super_admin) && u.ai_access === "allowed" && <button className="kb-admin-quick" disabled={busy} onClick={() => void quickAccess(u, "default")}>Remove</button>}
             <button className="kb-admin-quick" disabled={busy} onClick={() => setEditing(u.id)}>Limits…</button>
           </td>
         </tr>) : <tr><td colSpan={7} className="kb-admin-muted">Nobody matches.</td></tr>}</tbody>
