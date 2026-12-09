@@ -31,7 +31,7 @@ function isAllowed(segments: string[], method: string): boolean {
     return false;
   }
   if (resource === "saved-places") return segments.length === 1 && method === "POST" || segments.length === 2 && isId(id) && method === "DELETE";
-  if (resource === "notifications") return segments.length === 1 && method === "GET" || segments.length === 3 && isId(id) && child === "read" && method === "POST" || segments.join("/") === "notifications/push/key" && method === "GET" || segments.join("/") === "notifications/push/subscriptions" && method === "POST" || segments.join("/") === "notifications/push/unsubscribe" && method === "POST";
+  if (resource === "notifications") return segments.length === 1 && ["GET", "DELETE"].includes(method) || segments.join("/") === "notifications/read-all" && method === "POST" || segments.length === 2 && isId(id) && method === "DELETE" || segments.length === 3 && isId(id) && child === "read" && method === "POST" || segments.join("/") === "notifications/push/key" && method === "GET" || segments.join("/") === "notifications/push/subscriptions" && method === "POST" || segments.join("/") === "notifications/push/unsubscribe" && method === "POST";
   if (resource === "people") return segments.length === 1 && method === "GET";
   if (resource === "me") {
     if (segments.length === 1) return ["GET", "PATCH", "DELETE"].includes(method);
