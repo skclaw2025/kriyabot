@@ -13,6 +13,7 @@ export async function POST(request: NextRequest) {
   const data = await upstream.json().catch(() => ({ message: upstream.status === 429 ? "Too many sign-in attempts. Please wait a minute and try again." : "Unable to sign in right now. Please try again." }));
   if (!upstream.ok) return NextResponse.json(data, { status: upstream.status });
   const response = NextResponse.json({ is_admin: data.user?.roles?.includes("super_admin") ?? false });
-  response.cookies.set("taskflow_session", data.token, { httpOnly: true, secure: process.env.TASKFLOW_COOKIE_SECURE === "true", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 });
+  // "Keep me signed in" off → the cookie ends when the browser closes (the token itself expires in 12 hours).
+  response.cookies.set("taskflow_session", data.token, { httpOnly: true, secure: process.env.TASKFLOW_COOKIE_SECURE === "true", sameSite: "lax", path: "/", ...(body.remember === false ? {} : { maxAge: 60 * 60 * 24 * 30 }) });
   return response;
 }
