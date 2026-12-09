@@ -1188,3 +1188,26 @@ button.kb-add-on-day { padding: 0; border: 0; background: none; font: inherit; c
 }
 @media (min-width: 821px) { .calendar-agenda-list { max-height: 460px; } }
 .agenda-actions { padding: 0 8px 6px 24px; justify-content: flex-start; }
+
+/* ---------- 12 Dec 2026 — Siri-style assistant ---------- */
+.assistant-wake-toggle.is-on { background: var(--kb-success-soft) !important; color: var(--kb-success) !important; border-color: var(--kb-success) !important; }
+.assistant-wake-dot { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 rgba(34,197,94,.6); animation: kb-wake-pulse 2s infinite; }
+@keyframes kb-wake-pulse { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,.55); } 70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+.assistant-corner-trigger { position: relative; }
+.assistant-reply-items { list-style: none; margin: 8px 0 2px; padding: 0; display: grid; gap: 4px; }
+.assistant-reply-items li a, .assistant-reply-items li { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: inherit; text-decoration: none; }
+.assistant-reply-items li { padding: 6px 8px; border-radius: 8px; background: var(--kb-subtle, #f6f6fa); }
+.assistant-reply-items li a { width: 100%; padding: 0; background: none; }
+.assistant-reply-items small { color: var(--kb-muted); white-space: nowrap; }
+.assistant-reply-items li.is-overdue small { color: var(--kb-danger); font-weight: 600; }
+.assistant-undo { margin: 6px 0 0 10px; padding: 3px 10px; border: 1px solid var(--kb-border); border-radius: 99px; background: var(--kb-surface); color: var(--kb-text); font: 600 11.5px var(--kb-font); cursor: pointer; }
+.assistant-undo:hover { border-color: var(--kb-primary); color: var(--kb-primary); }
+.assistant-undone { margin-left: 10px; color: var(--kb-muted); font-size: 11.5px; }
+.assistant-timers { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 14px 0; }
+.assistant-timer { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 99px; background: var(--kb-primary-soft); color: var(--kb-primary); font: 700 12px var(--kb-font); font-variant-numeric: tabular-nums; }
+.assistant-timer button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; }
+.assistant-stop-speaking { border: 0; background: none; color: var(--kb-danger); font: 600 12px var(--kb-font); cursor: pointer; padding: 0; }
+.assistant-voice-stage.stage-thinking .assistant-voice-bars i { animation-duration: 1.8s !important; opacity: .5; }
+.assistant-voice-stage.stage-speaking .assistant-voice-orb { box-shadow: 0 0 0 10px rgba(91,63,214,.12), 0 0 0 22px rgba(91,63,214,.06); cursor: pointer; }
+.assistant-voice-answer { max-height: 120px; overflow: auto; font-size: 13.5px !important; opacity: .9; }
+.assistant-corner-message .assistant-undo { font-size: 11.5px; line-height: 1.2; padding: 3px 10px; width: auto; height: auto; }
