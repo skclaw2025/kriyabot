@@ -106,7 +106,7 @@ export default function AdminUsersPage() {
 
   return <section className="kb-admin">
     <header className="kb-admin-head">
-      <div><p className="kb-admin-overline">Super Admin · Access control</p><h1>Users</h1><p>Every Kriyabot account. Approve, activate or deactivate accounts, reset passwords and change plans.</p></div>
+      <div><p className="kb-admin-overline">Super Admin · Access control</p><h1>Users</h1><p>Every Kriyabot account. Accounts activate when the person verifies their e-mail, or when you verify them here.</p></div>
       <div className={`kb-admin-mode ${autoApprove ? "is-auto" : ""}`}><b>{autoApprove ? "Auto-approval is on" : "Manual approval"}</b><small>{autoApprove ? "Accounts are approved when the e-mail is verified." : "You approve each verified account."}</small></div>
     </header>
 
@@ -129,22 +129,22 @@ export default function AdminUsersPage() {
         <tbody>
           {loading && !page ? [1, 2, 3, 4].map(i => <tr key={i} className="kb-admin-skel"><td colSpan={7}><span /><span /></td></tr>)
             : page?.data.map(user => <tr key={user.id} className={busy && dialog?.user.id === user.id ? "is-busy" : ""}>
-              <td><div className="kb-admin-user"><span className="kb-admin-avatar">{initials(user.name)}</span><span><b>{user.name}{user.is_super_admin && <em className="kb-admin-badge">Super Admin</em>}</b><small>{user.email}{user.phone ? ` · ${user.phone}` : ""}</small></span></div></td>
-              <td><span className={`kb-admin-state st-${user.state}`}>{STATE_LABEL[user.state]}</span>{user.state === "suspended" && user.suspended_reason && <small className="kb-admin-reason" title={user.suspended_reason}>{user.suspended_reason}</small>}</td>
-              <td><span className={`kb-admin-plan pl-${user.plan}`}>{PLANS.find(p => p.key === user.plan)?.label ?? user.plan}</span></td>
-              <td className="kb-admin-muted">{user.workspace?.name ?? "—"}</td>
-              <td className="kb-admin-muted">{when(user.created_at)}</td>
-              <td className="kb-admin-muted" title={user.last_login_ip ? `IP ${user.last_login_ip}` : undefined}>{ago(user.last_login_at)}</td>
+              <td className="kb-admin-cell-user"><div className="kb-admin-user"><span className="kb-admin-avatar">{initials(user.name)}</span><span><b>{user.name}{user.is_super_admin && <em className="kb-admin-badge">Super Admin</em>}</b><small>{user.email}{user.phone ? ` · ${user.phone}` : ""}</small></span></div></td>
+              <td data-label="Status"><span className={`kb-admin-state st-${user.state}`}>{STATE_LABEL[user.state]}</span>{user.state === "suspended" && user.suspended_reason && <small className="kb-admin-reason" title={user.suspended_reason}>{user.suspended_reason}</small>}</td>
+              <td data-label="Plan"><span className={`kb-admin-plan pl-${user.plan}`}>{PLANS.find(p => p.key === user.plan)?.label ?? user.plan}</span></td>
+              <td className="kb-admin-muted" data-label="Workspace">{user.workspace?.name ?? "—"}</td>
+              <td className="kb-admin-muted" data-label="Joined">{when(user.created_at)}</td>
+              <td className="kb-admin-muted" data-label="Last sign-in" title={user.last_login_ip ? `IP ${user.last_login_ip}` : undefined}>{ago(user.last_login_at)}</td>
               <td className="kb-admin-actions"><div className="kb-admin-act">
                 {user.state === "pending" && <button className="kb-admin-quick ok" disabled={busy} onClick={() => workspaces.length > 1 ? setDialog({ kind: "approve", user }) : void act(user, "approve")}>Approve</button>}
-                {user.state === "unverified" && <button className="kb-admin-quick" disabled={busy} onClick={() => void act(user, "verify")}>Mark verified</button>}
+                {user.state === "unverified" && <button className="kb-admin-quick" disabled={busy} onClick={() => void act(user, "verify")}>Verify & activate</button>}
                 {user.state === "suspended" && <button className="kb-admin-quick ok" disabled={busy} onClick={() => void act(user, "activate")}>Activate</button>}
                 <div className="kb-admin-menu" ref={menu === user.id ? menuRef : undefined}>
                   <button className="kb-admin-more" aria-label={`More actions for ${user.name}`} aria-expanded={menu === user.id} onClick={() => setMenu(menu === user.id ? null : user.id)}>⋯</button>
                   {menu === user.id && <div className="kb-admin-dropdown" role="menu">
                     {(user.state === "pending" || user.state === "rejected") && <button role="menuitem" onClick={() => workspaces.length > 1 ? setDialog({ kind: "approve", user }) : void act(user, "approve")}>✓ Approve account</button>}
                     {user.state === "pending" && <button role="menuitem" onClick={() => { setMenu(null); setDialog({ kind: "reject", user }); }}>✕ Reject registration</button>}
-                    {user.state === "unverified" && <><button role="menuitem" onClick={() => void act(user, "verify")}>✓ Mark e-mail verified</button><button role="menuitem" onClick={() => void act(user, "resend-verification")}>✉ Resend verification code</button></>}
+                    {user.state === "unverified" && <><button role="menuitem" onClick={() => void act(user, "verify")}>✓ Verify & activate account</button><button role="menuitem" onClick={() => void act(user, "resend-verification")}>✉ Resend verification code</button></>}
                     {user.state === "suspended" ? <button role="menuitem" onClick={() => void act(user, "activate")}>↺ Activate account</button>
                       : user.state !== "deleted" && <button role="menuitem" className="danger" onClick={() => { setMenu(null); setDialog({ kind: "deactivate", user }); }}>⊘ Deactivate account</button>}
                     <hr />

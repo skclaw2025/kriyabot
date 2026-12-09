@@ -1,7 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { AccountMenu } from "@/components/AccountMenu";
-import Link from "next/link";
+import { AdminChrome } from "@/components/admin/AdminChrome";
 
 export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const token = (await cookies()).get("taskflow_session")?.value;
@@ -10,5 +9,5 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
   if (!response.ok) redirect("/login");
   const user = await response.json();
   if (!user.role_assignments?.some((assignment: { role?: { name?: string } }) => assignment.role?.name === "super_admin")) redirect("/app");
-  return <div className="app-shell admin"><aside className="sidebar"><Link className="admin-brand" href="/app"><img src="/kriyabot-logo.png" alt="Kriyabot" /><small>SUPER ADMIN</small></Link><div className="admin-nav-label">ACCESS CONTROL</div><nav className="admin-nav"><Link href="/admin" className="admin-nav-active"><span>♧</span><span>Users<small>Accounts, approvals & access</small></span><i>›</i></Link></nav><Link className="admin-back-link" href="/app"><span>←</span><span>Back to Kriyabot<small>View the workspace screens</small></span></Link><div className="admin-sidebar-note"><b>Protected area</b><small>Only Super Admins can manage accounts. Every action is logged.</small></div></aside><main className="main"><div className="topbar"><span>Super Admin workspace</span><AccountMenu name={user.name} email={user.email} avatar={user.preferences?.avatar}/></div>{children}</main></div>;
+  return <AdminChrome user={user}>{children}</AdminChrome>;
 }

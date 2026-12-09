@@ -38,6 +38,7 @@ function isAllowed(segments: string[], method: string): boolean {
     if (segments.length === 2 && ["plan", "export"].includes(id ?? "")) return method === "GET";
     if (segments.length === 2 && id === "onboarding") return method === "POST";
     if (segments.length === 2 && id === "consents") return ["GET", "PUT"].includes(method);
+    if (segments.length === 2 && id === "password") return method === "PUT";
     return false;
   }
   if (resource === "conversations") {

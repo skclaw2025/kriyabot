@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type React from "react";
 import { formatDate } from "@/lib/datetime";
 
 type Plan = { key: string; label: string; price_month: number; price_year: number; ai_per_day: number | null; scans_per_month: number | null; searches_per_month: number | null; members: number };
@@ -124,6 +125,8 @@ export default function AccountPage() {
       </label>)}</div>
     </section>
 
+    <PasswordCard onDone={message => setNotice(message)} />
+
     <section className="kb-card kb-data-actions">
       <div><h2>Your data</h2><p className="kb-muted">Download everything Kriyabot keeps about you, or delete your account. Bill images stay private to your account and are erased with it.</p></div>
       <div className="kb-data-buttons">
@@ -140,4 +143,38 @@ export default function AccountPage() {
       <p className="kb-hint">Questions or a complaint about your data? Write to our grievance officer at {PRIVACY_EMAIL}.</p>
     </section>
   </div>;
+}
+
+/** Change password while signed in. The server refuses any of the last 3 passwords. */
+function PasswordCard({ onDone }: { onDone: (message: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [show, setShow] = useState(false);
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError("");
+    const formEl = event.currentTarget;
+    const form = new FormData(formEl);
+    if (form.get("password") !== form.get("password_confirmation")) { setError("The two new passwords do not match."); return; }
+    setBusy(true);
+    try {
+      const response = await fetch("/api/backend/me/password", { method: "PUT", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ current_password: form.get("current_password"), password: form.get("password"), password_confirmation: form.get("password_confirmation"), logout_others: form.get("logout_others") === "on" }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.errors ? Object.values(data.errors as Record<string, string[]>).flat()[0] : data.message ?? "Your password couldn’t be changed.");
+      formEl.reset(); setOpen(false); onDone("Password changed.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Your password couldn’t be changed."); }
+    finally { setBusy(false); }
+  }
+  return <section className="kb-card kb-password-card">
+    <div className="kb-password-head"><div><h2>Password</h2><p className="kb-muted">Change your password. You can’t reuse any of your last 3 passwords.</p></div>
+      {!open && <button className="kb-button kb-button-ghost" onClick={() => setOpen(true)}>Change password</button>}</div>
+    {open && <form className="kb-password-form" onSubmit={save} data-no-autocorrect>
+      <label className="kb-field"><span>Current password</span><input name="current_password" type={show ? "text" : "password"} autoComplete="current-password" required /></label>
+      <label className="kb-field"><span>New password</span><input name="password" type={show ? "text" : "password"} autoComplete="new-password" minLength={8} required /><small className="kb-hint">At least 8 characters, with letters and numbers.</small></label>
+      <label className="kb-field"><span>Confirm new password</span><input name="password_confirmation" type={show ? "text" : "password"} autoComplete="new-password" minLength={8} required /></label>
+      <div className="kb-password-opts"><label className="kb-check-inline"><input type="checkbox" checked={show} onChange={event => setShow(event.target.checked)} /> Show passwords</label><label className="kb-check-inline"><input type="checkbox" name="logout_others" defaultChecked /> Sign out my other devices</label></div>
+      {error && <p className="kb-alert kb-alert-error" role="alert">{error}</p>}
+      <div className="kb-data-buttons"><button type="button" className="kb-button kb-button-ghost" onClick={() => { setOpen(false); setError(""); }}>Cancel</button><button className="kb-button kb-button-primary" disabled={busy}>{busy ? "Saving…" : "Save new password"}</button></div>
+    </form>}
+  </section>;
 }
