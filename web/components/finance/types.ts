@@ -11,7 +11,7 @@ export type Entry = {
   bill_no?: string | null;
   description?: string | null;
   payment_method?: string | null;
-  source: "manual" | "scan" | "assistant";
+  source: "manual" | "scan" | "assistant" | "bill";
   needs_review?: boolean;
   ai_suggested_head?: string | null;
   ai_confidence?: number | null;

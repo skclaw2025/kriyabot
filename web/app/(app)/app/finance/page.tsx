@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChangeEvent, FormEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { EntryDrawer } from "@/components/finance/EntryDrawer";
+import { BillsView, BudgetsView, InsightsView } from "@/components/finance/MoneyViews";
 import { Entry, FinanceType, Head, Summary, paymentLabel } from "@/components/finance/types";
 import { readJson } from "@/components/tasks/types";
 import { dayKey, formatDate, relativeDay } from "@/lib/datetime";
@@ -27,6 +28,7 @@ function FinanceView() {
   const reviewOnly = params.get("review") === "1";
   const openEntryId = params.get("entry");
   const addType = params.get("add") as FinanceType | null;
+  const view = (["insights", "bills", "budgets"].includes(params.get("view") ?? "") ? params.get("view") : "ledger") as "ledger" | "insights" | "bills" | "budgets";
 
   const [entries, setEntries] = useState<Entry[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -117,13 +119,20 @@ function FinanceView() {
       </div>
     </header>
 
+    <nav className="kb-finance-tabs" role="tablist" aria-label="Finance views">
+      {([["ledger", "Ledger"], ["insights", "Insights"], ["bills", "Bills & EMIs"], ["budgets", "Budgets"]] as const).map(([key, label]) => <button key={key} role="tab" aria-selected={view === key} className={view === key ? "is-active" : ""} onClick={() => setParams({ view: key === "ledger" ? null : key, entry: null, add: null, review: null })}>{label}</button>)}
+      <button className="kb-finance-voice" onClick={() => window.dispatchEvent(new CustomEvent("kriyabot:assistant", { detail: { voice: true } }))} title="Say it: “petrol 500 diya UPI se”">🎙 Say it</button>
+    </nav>
     {scanState.busy && <div className="kb-scan-progress kb-card" role="status"><span className="kb-spinner" /> {scanState.label} <small>The AI is reading the amount, date, bill number and vendor.</small></div>}
     {!scanState.busy && scanState.results.length > 1 && <div className="kb-card kb-scan-results"><header><b>Scan results</b><button className="kb-icon-button" onClick={() => setScanState({ busy: false, label: "", results: [] })} aria-label="Dismiss">✕</button></header>
       <ul>{scanState.results.map((r, i) => <li key={i} className={r.ok ? "is-ok" : "is-bad"}>{r.ok ? "✓" : "!"} {r.text}{r.entryId && <button className="kb-link-button" onClick={() => setParams({ entry: String(r.entryId) })}>Open</button>}</li>)}</ul></div>}
     {!scanState.busy && scanState.results.length === 1 && !scanState.results[0].ok && <p className="kb-alert kb-alert-error" role="alert">{scanState.results[0].text}{scanState.results[0].entryId && <> <button className="kb-link-button" onClick={() => setParams({ entry: String(scanState.results[0].entryId) })}>View existing entry</button></>}</p>}
     {error && <p className="kb-alert kb-alert-error" role="alert">{error}</p>}
 
-    <div className="kb-toolbar">
+    {view === "bills" ? <BillsView heads={heads} onEntryAdded={() => void load()} />
+      : view === "budgets" ? <BudgetsView heads={heads} />
+      : <>
+    <div className={`kb-toolbar ${view === "insights" ? "is-insights" : ""}`}>
       <div className="kb-month-nav">
         <button className="kb-icon-button" aria-label="Previous month" onClick={() => setParams({ month: shiftMonth(month, -1) })}>‹</button>
         <b>{monthLabel(month)}</b>
@@ -139,6 +148,7 @@ function FinanceView() {
       </div>
     </div>
 
+    {view === "insights" ? <InsightsView month={month} onOpenHead={headId => setParams({ view: null, head: headId ? String(headId) : "none", type: null })} onOpenEntry={id => setParams({ view: null, entry: String(id) })} onBills={() => setParams({ view: "bills" })} /> : <>
     <section className="kb-stats">
       <button className={`kb-stat ${typeFilter === "income" ? "is-selected" : ""}`} onClick={() => setParams({ type: typeFilter === "income" ? null : "income" })}><span>Income</span><b className="tone-income">{summary ? formatINR(summary.income) : "–"}</b></button>
       <button className={`kb-stat ${typeFilter === "expense" ? "is-selected" : ""}`} onClick={() => setParams({ type: typeFilter === "expense" ? null : "expense" })}><span>Expenses</span><b className="tone-expense">{summary ? formatINR(summary.expense) : "–"}</b></button>
@@ -169,6 +179,7 @@ function FinanceView() {
                     {e.bill_no && <span>#{e.bill_no}</span>}
                     {e.payment_method && <span>{paymentLabel(e.payment_method)}</span>}
                     {e.source === "scan" && <span title="Added from a scanned bill">📷 Scanned</span>}
+                    {e.source === "bill" && <span title="Recorded with Mark paid on Bills & EMIs">🔁 Bill</span>}
                     {e.has_receipt && e.source !== "scan" && <span title="Bill copy saved">🧾</span>}
                     {e.needs_review && <span className="kb-review-flag">Check</span>}
                   </small>
@@ -197,6 +208,8 @@ function FinanceView() {
       </aside>
     </div>
 
+    </>}
+    </>}
     {drawerOpen && <EntryDrawer entry={addType ? null : openEntry} defaultType={addType ?? "expense"} heads={heads} notice={openEntry && scanNotice ? scanNotice : undefined}
       onClose={() => { setScanNotice(""); setParams({ entry: null, add: null }); }}
       onSaved={() => void load()}

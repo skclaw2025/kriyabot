@@ -328,7 +328,8 @@ export function AssistantCorner({ userName, initialAssistantName, initialAssista
         const place = draft.saved_place_id ? places.find(item => item.id === draft.saved_place_id) : places.find(item => item.name.toLocaleLowerCase() === (draft.location_label ?? "").toLocaleLowerCase());
         const locationType = draft.location_type ?? "custom";
         const locationLabel = locationType === "office" ? (draft.location_label || "Office") : draft.location_label;
-        const missingLocation = locationType === "saved_place" ? !place : locationType === "online" ? !draft.online_url : !locationLabel;
+        // A place is optional ("doctor appointment" is fine without one); only an online meeting needs its link.
+        const missingLocation = locationType === "saved_place" ? !place : locationType === "online" ? !draft.online_url : false;
         if (!draft.starts_at || !draft.ends_at || missingLocation) {
           pendingVoiceCommandRef.current = pendingVoiceCommandRef.current || command;
           answer = draft.clarification || (inputLanguage === "hi-IN" ? "मीटिंग सेव करने से पहले समय और स्थान बताइए।" : "Please tell me the meeting time and location before I save it.");

@@ -22,12 +22,15 @@ function isAllowed(segments: string[], method: string): boolean {
     return false;
   }
   if (resource === "assistant") return segments.length === 2 && ["context", "briefing"].includes(id ?? "") && method === "GET" || segments.length === 2 && ["parse", "ask"].includes(id ?? "") && method === "POST";
-  if (resource === "meetings") return segments.length === 1 && ["GET", "POST"].includes(method) || segments.length === 2 && id === "conflicts" && method === "POST" || segments.length === 2 && isId(id) && method === "DELETE";
+  if (resource === "meetings") return segments.length === 1 && ["GET", "POST"].includes(method) || segments.length === 2 && id === "conflicts" && method === "POST" || segments.length === 2 && isId(id) && method === "DELETE" || segments.length === 3 && isId(id) && ["cancel", "restore"].includes(child ?? "") && method === "POST";
   if (resource === "finance") {
     if (id === "heads") return segments.length === 2 && ["GET", "POST"].includes(method) || segments.length === 3 && isId(child) && ["PATCH", "DELETE"].includes(method);
     if (id === "entries") return segments.length === 2 && ["GET", "POST"].includes(method) || segments.length === 3 && isId(child) && ["PATCH", "DELETE"].includes(method) || segments.length === 4 && isId(child) && childId === "receipt" && ["GET", "POST"].includes(method);
     if (id === "summary" || id === "export") return segments.length === 2 && method === "GET";
     if (id === "scan") return segments.length === 2 && method === "POST";
+    if (id === "insights") return segments.length === 2 && method === "GET";
+    if (id === "budgets") return segments.length === 2 && ["GET", "PUT"].includes(method);
+    if (id === "bills") return segments.length === 2 && ["GET", "POST"].includes(method) || segments.length === 3 && isId(child) && ["PATCH", "DELETE"].includes(method) || segments.length === 4 && isId(child) && ["paid", "skip"].includes(childId ?? "") && method === "POST";
     return false;
   }
   if (resource === "saved-places") return segments.length === 1 && method === "POST" || segments.length === 2 && isId(id) && method === "DELETE";

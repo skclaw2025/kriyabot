@@ -13,7 +13,7 @@ type AgendaItem = { id: string; title: string; kind: string; start_at?: string; 
 type Me = { name?: string };
 type BriefMeeting = { id: number; kind: string; title: string; time: string; where?: string | null; source: string };
 type Clash = { a: string; b: string; at: string };
-type Briefing = { today: { meetings: BriefMeeting[]; tasks_due: number; overdue: number; clashes: Clash[] }; tomorrow: { date: string; meetings: BriefMeeting[]; clashes: Clash[] }; finance_today: { entries: number; income: number; expense: number } };
+type Briefing = { today: { meetings: BriefMeeting[]; tasks_due: number; overdue: number; clashes: Clash[] }; tomorrow: { date: string; meetings: BriefMeeting[]; clashes: Clash[] }; finance_today: { entries: number; income: number; expense: number }; greeting?: string; done_today?: number; bills_due?: Array<{ id: number; name: string; amount: number | null; due: string; days_left: number }>; budget_warnings?: Array<{ name: string; used_pct: number; left: number }> };
 
 export default function HomePage() {
   const router = useRouter();
@@ -69,6 +69,11 @@ export default function HomePage() {
     event.preventDefault();
     const title = quickTitle.trim();
     if (!title) return;
+    // Sounds like a full command ("kal 5 baje doctor appointment", "petrol 500 diya")? Let the assistant understand it.
+    if (/\b(baje|bje|kal|parso|aaj|subah|shaam|raat|meeting|appointment|diya|diye|mila|mile|received|paid|remind|yaad)\b|₹|\b\d{3,}\b|\b\d{1,2}\s?(am|pm)\b/i.test(title)) {
+      window.dispatchEvent(new CustomEvent("kriyabot:assistant", { detail: { text: title } }));
+      setQuickTitle(""); return;
+    }
     setQuickBusy(true); setError("");
     const due = quickWhen === "none" ? null : fromLocalInput(`${quickWhen === "today" ? today : dayKey(new Date(Date.now() + 86_400_000))}T18:00`);
     try {
@@ -92,10 +97,11 @@ export default function HomePage() {
 
     <form className="kb-quick-add kb-card" onSubmit={quickAdd}>
       <span className="kb-quick-plus" aria-hidden="true">＋</span>
-      <input value={quickTitle} onChange={event => setQuickTitle(event.target.value)} placeholder="Add a task… e.g. Send fee receipt to accounts" aria-label="Quick add a task" maxLength={240} />
+      <input value={quickTitle} onChange={event => setQuickTitle(event.target.value)} placeholder="Add a task… or type “kal 5 baje doctor appointment”" aria-label="Quick add a task" maxLength={240} />
       <div className="kb-segmented" role="group" aria-label="When is it due">
         {(["today", "tomorrow", "none"] as const).map(option => <button type="button" key={option} className={quickWhen === option ? "is-active" : ""} onClick={() => setQuickWhen(option)}>{option === "none" ? "No date" : option === "today" ? "Today" : "Tomorrow"}</button>)}
       </div>
+      <button type="button" className="kb-icon-button kb-quick-mic" aria-label="Say it instead" title="Speak in Hindi or English: “kal 5 baje doctor ka appointment”" onClick={() => window.dispatchEvent(new CustomEvent("kriyabot:assistant", { detail: { voice: true } }))}>🎙</button>
       <button className="kb-button kb-button-primary" disabled={quickBusy || !quickTitle.trim()}>{quickBusy ? "Adding…" : "Add"}</button>
     </form>
     {quickNotice && <p className="kb-alert kb-alert-success" role="status">Added “{quickNotice.title}”{quickWhen !== "none" ? ` · due ${quickWhen} 6:00 pm` : ""}. <Link href={`/app/tasks?task=${quickNotice.id}`}>Open task →</Link></p>}
@@ -176,8 +182,39 @@ function summarise(overdue: number, today: number, meetings: number) {
 function CheckIn({ briefing }: { briefing: Briefing }) {
   const money = briefing.finance_today;
   const clashes = [...briefing.today.clashes.map(c => ({ ...c, day: "Today" })), ...briefing.tomorrow.clashes.map(c => ({ ...c, day: "Tomorrow" }))];
-  return <section className="kb-checkin" aria-label="Daily check-in">
-    <header className="kb-card-header" style={{ marginBottom: 0 }}><h2>Daily check-in</h2><Link href="/app/finance">Open finance →</Link></header>
+  const evening = new Date().getHours() >= 17;
+  const bills = briefing.bills_due ?? [];
+  const warnings = briefing.budget_warnings ?? [];
+  const [speaking, setSpeaking] = useState(false);
+  function listen() {
+    if (!("speechSynthesis" in window)) return;
+    if (speaking) { window.speechSynthesis.cancel(); setSpeaking(false); return; }
+    const say = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    const parts = [
+      `${briefing.greeting ?? "Hello"}.`,
+      evening ? `You finished ${say(briefing.done_today ?? 0, "task", "tasks")} today.` : `Today you have ${say(briefing.today.meetings.length, "meeting", "meetings")} and ${say(briefing.today.tasks_due, "task", "tasks")} due.`,
+      briefing.today.overdue ? `${say(briefing.today.overdue, "task is", "tasks are")} overdue.` : "",
+      money.entries ? `You spent ${Math.round(money.expense)} rupees today${money.income ? ` and received ${Math.round(money.income)}` : ""}.` : evening ? "You haven't logged any money today." : "",
+      briefing.tomorrow.meetings.length ? `Tomorrow starts with ${briefing.tomorrow.meetings[0].title} at ${briefing.tomorrow.meetings[0].time}.` : "",
+      ...bills.slice(0, 3).map(b => `${b.name}${b.amount ? `, ${Math.round(b.amount)} rupees,` : ""} is ${b.days_left < 0 ? "overdue" : b.days_left === 0 ? "due today" : b.days_left === 1 ? "due tomorrow" : `due in ${b.days_left} days`}.`),
+      ...warnings.slice(0, 2).map(w => `You've used ${w.used_pct} percent of your ${w.name} budget.`),
+      ...clashes.map(c => `${c.day} at ${c.at}, ${c.a} overlaps ${c.b}.`),
+    ].filter(Boolean);
+    const u = new SpeechSynthesisUtterance(parts.join(" "));
+    u.lang = "en-IN"; u.rate = 1;
+    const voice = window.speechSynthesis.getVoices().find(v => v.lang === "en-IN") ?? window.speechSynthesis.getVoices().find(v => v.lang.startsWith("en"));
+    if (voice) u.voice = voice;
+    u.onend = () => setSpeaking(false); u.onerror = () => setSpeaking(false);
+    window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); setSpeaking(true);
+  }
+  useEffect(() => () => { if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel(); }, []);
+  return <section className="kb-checkin" aria-label={evening ? "Evening wrap-up" : "Daily check-in"}>
+    <header className="kb-card-header" style={{ marginBottom: 0 }}><h2>{evening ? "Evening wrap-up" : "Daily check-in"}</h2><span className="kb-head-actions"><button className="kb-button kb-button-ghost kb-button-sm kb-listen" onClick={listen} aria-pressed={speaking}>{speaking ? "■ Stop" : "▶ Listen"}</button><Link href="/app/finance">Open finance →</Link></span></header>
+    {evening && <p className="kb-checkin-evening">{briefing.done_today ? `✓ ${briefing.done_today} task${briefing.done_today === 1 ? "" : "s"} done today.` : "No tasks marked done today."}{briefing.today.tasks_due ? ` ${briefing.today.tasks_due} still due today.` : ""}</p>}
+    {(bills.length > 0 || warnings.length > 0) && <div className="kb-checkin-money-alerts">
+      {bills.slice(0, 3).map(b => <Link key={b.id} href="/app/finance?view=bills" className={`kb-checkin-bill ${b.days_left <= 0 ? "is-due" : ""}`}>🧾 <b>{b.name}</b>{b.amount ? ` ${formatINR(b.amount, { decimals: false })}` : ""} · {b.days_left < 0 ? "overdue" : b.days_left === 0 ? "due today" : b.days_left === 1 ? "due tomorrow" : `due in ${b.days_left} days`}</Link>)}
+      {warnings.slice(0, 2).map(w => <Link key={w.name} href="/app/finance?view=budgets" className={`kb-checkin-bill ${w.used_pct >= 100 ? "is-due" : ""}`}>⚠ <b>{w.name}</b> budget {w.used_pct >= 100 ? "crossed" : `${w.used_pct}% used`}</Link>)}
+    </div>}
     {clashes.map((c, i) => <p key={i} className="kb-clash" role="alert">⚠ {c.day} at {c.at}: “{c.a}” overlaps “{c.b}”. <Link href={`/app/calendar?date=${c.day === "Today" ? dayKey(new Date()) : briefing.tomorrow.date}`}>Fix in calendar →</Link></p>)}
     <div className="kb-checkin-grid">
       <div className="kb-checkin-block">
