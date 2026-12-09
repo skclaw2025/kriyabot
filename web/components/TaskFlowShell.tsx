@@ -31,7 +31,7 @@ const moreLinks = [
   { href: "/app/trash", label: "Trash", icon: "trash" },
   { href: "/app/profile", label: "Settings", icon: "profile" },
 ];
-const adminLink = { href: "/admin", label: "Users", icon: "people" };
+const adminLinks = [{ href: "/admin", label: "Users", icon: "people" }, { href: "/admin/ai", label: "AI usage", icon: "assistant" }];
 
 function Icon({ name }: { name: string }) {
   const common = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
@@ -113,7 +113,7 @@ export function TaskFlowShell({ children, user }: React.PropsWithChildren<Props>
   } as CSSProperties;
   const workspaceName = user.workspace?.name?.trim() || "My workspace";
   const pageTitle = titleFor(pathname);
-  const isActive = (href: string) => href === "/app" ? pathname === "/app" : pathname.startsWith(href);
+  const isActive = (href: string) => href === "/app" || href === "/admin" ? pathname === href : pathname.startsWith(href);
   const navItem = (item: { href: string; label: string; icon: string }) => <Link key={item.href} href={item.href} className={`kb-nav-item ${isActive(item.href) ? "is-active" : ""}`} aria-current={isActive(item.href) ? "page" : undefined}><Icon name={item.icon}/><span>{item.label}</span></Link>;
 
   if (needsOnboarding) return <div className="kb-app kb-app-blank" data-theme={dark ? "dark" : "light"} style={themeStyle}><div className="kb-boot"><img src="/kriyabot-logo.png" alt="Kriyabot" /><span className="kb-spinner" /></div></div>;
@@ -128,7 +128,7 @@ export function TaskFlowShell({ children, user }: React.PropsWithChildren<Props>
         <nav className="kb-nav">{primaryLinks.map(navItem)}</nav>
         <p className="kb-nav-heading">Team</p>
         <nav className="kb-nav">{teamLinks.map(navItem)}</nav>
-        {isSuperAdmin && <><p className="kb-nav-heading">Admin</p><nav className="kb-nav">{navItem(adminLink)}</nav></>}
+        {isSuperAdmin && <><p className="kb-nav-heading">Super Admin</p><nav className="kb-nav">{adminLinks.map(navItem)}</nav></>}
         <p className="kb-nav-heading">More</p>
         <nav className="kb-nav">{moreLinks.map(navItem)}</nav>
       </div>
@@ -180,6 +180,7 @@ function titleFor(pathname: string) {
   if (pathname === "/app") return "Home";
   if (pathname.startsWith("/app/profile")) return "Profile & settings";
   if (pathname.startsWith("/app/account")) return "Plan & privacy";
+  if (pathname.startsWith("/admin/ai")) return "AI usage";
   if (pathname.startsWith("/admin")) return "Users";
   return [...primaryLinks, ...teamLinks, ...moreLinks].find(item => item.href !== "/app" && pathname.startsWith(item.href))?.label ?? "Kriyabot";
 }
