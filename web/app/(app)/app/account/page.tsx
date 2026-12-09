@@ -5,7 +5,7 @@ import type React from "react";
 import { formatDate } from "@/lib/datetime";
 
 type Plan = { key: string; label: string; price_month: number; price_year: number; ai_per_day: number | null; scans_per_month: number | null; searches_per_month: number | null; members: number };
-type Usage = { plan: Plan; renews_at?: string | null; used: { ai_today: number; scans_month: number; searches_month: number; cost_month_usd: number; cost_month_inr: number }; plans: Plan[] };
+type Usage = { plan: Plan; renews_at?: string | null; used: { ai_today: number; scans_month: number; searches_month: number; cost_month_usd: number; cost_month_inr: number }; plans: Plan[]; ai_blocked_reason?: string | null };
 type Consents = { purposes: string[]; consents: Record<string, { granted: boolean; at: string }>; updated_at?: string | null };
 
 const consentText: Record<string, { title: string; text: string }> = {
@@ -85,6 +85,7 @@ export default function AccountPage() {
     <section className="kb-card kb-plan-now">
       <div className="kb-plan-badge"><span>Current plan</span><b>{plan.label}</b>{usage.renews_at && <small>Renews {formatDate(usage.renews_at)}</small>}</div>
       <div className="kb-meters">
+        {usage.ai_blocked_reason && <p className="kb-alert kb-alert-error" role="status">{usage.ai_blocked_reason}</p>}
         <Meter label="Assistant requests today" used={usage.used.ai_today} max={plan.ai_per_day} hint="Typing or speaking to Kriyabot. Resets at midnight." />
         <Meter label="Bills scanned this month" used={usage.used.scans_month} max={plan.scans_per_month} hint="You can always add entries by hand." />
         <Meter label="Web answers this month" used={usage.used.searches_month} max={plan.searches_per_month} hint="Questions that need live information (prices, news, weather)." />

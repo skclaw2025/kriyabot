@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AiLimitsDialog } from "@/components/admin/AiLimitsDialog";
 
 type State = "active" | "unverified" | "pending" | "suspended" | "rejected" | "deleted";
 type AdminUser = {
@@ -10,6 +11,7 @@ type AdminUser = {
   state: State; email_verified_at?: string | null; created_at: string;
   last_login_at?: string | null; last_login_ip?: string | null;
   suspended_reason?: string | null; is_super_admin: boolean;
+  ai_access?: "default" | "allowed" | "blocked"; ai_custom?: boolean;
 };
 type Stats = { total: number; active: number; unverified: number; pending: number; suspended: number; new_this_week: number };
 type Page = { data: AdminUser[]; current_page: number; last_page: number; total: number; from: number | null; to: number | null };
@@ -56,6 +58,7 @@ export default function AdminUsersPage() {
   const [menu, setMenu] = useState<number | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [busy, setBusy] = useState(false);
+  const [aiFor, setAiFor] = useState<number | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { const t = window.setTimeout(() => { setQuery(q.trim()); setPageNo(1); }, 300); return () => window.clearTimeout(t); }, [q]);
@@ -131,7 +134,7 @@ export default function AdminUsersPage() {
             : page?.data.map(user => <tr key={user.id} className={busy && dialog?.user.id === user.id ? "is-busy" : ""}>
               <td className="kb-admin-cell-user"><div className="kb-admin-user"><span className="kb-admin-avatar">{initials(user.name)}</span><span><b>{user.name}{user.is_super_admin && <em className="kb-admin-badge">Super Admin</em>}</b><small>{user.email}{user.phone ? ` · ${user.phone}` : ""}</small></span></div></td>
               <td data-label="Status"><span className={`kb-admin-state st-${user.state}`}>{STATE_LABEL[user.state]}</span>{user.state === "suspended" && user.suspended_reason && <small className="kb-admin-reason" title={user.suspended_reason}>{user.suspended_reason}</small>}</td>
-              <td data-label="Plan"><span className={`kb-admin-plan pl-${user.plan}`}>{PLANS.find(p => p.key === user.plan)?.label ?? user.plan}</span></td>
+              <td data-label="Plan"><span className={`kb-admin-plan pl-${user.plan}`}>{PLANS.find(p => p.key === user.plan)?.label ?? user.plan}</span>{user.ai_access && user.ai_access !== "default" && <span className={`kb-ai-pill acc-${user.ai_access}`}>{user.ai_access === "allowed" ? "AI allowed" : "AI blocked"}</span>}{user.ai_custom && <span className="kb-ai-pill acc-custom">AI limits</span>}</td>
               <td className="kb-admin-muted" data-label="Workspace">{user.workspace?.name ?? "—"}</td>
               <td className="kb-admin-muted" data-label="Joined">{when(user.created_at)}</td>
               <td className="kb-admin-muted" data-label="Last sign-in" title={user.last_login_ip ? `IP ${user.last_login_ip}` : undefined}>{ago(user.last_login_at)}</td>
@@ -151,6 +154,7 @@ export default function AdminUsersPage() {
                     <button role="menuitem" onClick={() => void act(user, "send-reset")}>✉ E-mail a password reset code</button>
                     <button role="menuitem" onClick={() => { setMenu(null); setDialog({ kind: "temp", user }); }}>🔑 Set a temporary password</button>
                     <button role="menuitem" onClick={() => { setMenu(null); setDialog({ kind: "plan", user }); }}>★ Change plan</button>
+                    <button role="menuitem" onClick={() => { setMenu(null); setAiFor(user.id); }}>✦ AI access & limits</button>
                     <button role="menuitem" onClick={() => void act(user, "logout-all")}>⇥ Sign out of all devices</button>
                   </div>}
                 </div>
@@ -172,6 +176,7 @@ export default function AdminUsersPage() {
         <ModalBody dialog={dialog} busy={busy} workspaces={workspaces} onCancel={() => setDialog(null)} onAct={(action, body) => void act(dialog.user, action, body)} />
       </div>
     </div>}
+    {aiFor && <AiLimitsDialog userId={aiFor} onClose={() => setAiFor(null)} onSaved={message => { setToast(message); void load(); }} />}
     {toast && <p className="kb-toast" role="status">{toast}</p>}
   </section>;
 }
